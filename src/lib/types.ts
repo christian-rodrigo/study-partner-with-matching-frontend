@@ -73,8 +73,10 @@ export interface Conversation {
 
 export interface Message {
   id: number;
-  content: string;
+  conversationId: number;
   senderId: number;
+  senderName?: string;
+  content: string;
   createdAt?: string;
   sentAt?: string;
 }

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Client, type StompSubscription } from '@stomp/stompjs';
 import { api, clearToken, saveToken } from './lib/api';
 import type { Conversation, Course, LearningPlace, Message, User } from './lib/types';
 import { Sidebar } from './components/Sidebar';
@@ -18,9 +19,83 @@ function App() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const stompClientRef = useRef<Client | null>(null);
+  const subscriptionRef = useRef<StompSubscription | null>(null);
+  const [wsConnected, setWsConnected] = useState(false);
   const [places, setPlaces] = useState<LearningPlace[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [error, setError] = useState<string>('');
+
+  useEffect(() => {
+    if (!user) return;
+
+    const client = new Client({
+      brokerURL: 'ws://localhost:8080/ws',
+      reconnectDelay: 5000,
+
+      onConnect: () => {
+        console.log('WebSocket connected');
+        setWsConnected(true);
+
+        client.subscribe(
+          `/topic/user/${user.id}/conversations`,
+          () => {
+            void refreshConversations();
+          }
+        );
+      },
+
+      onWebSocketClose: () => {
+        setWsConnected(false);
+      },
+    });
+
+    stompClientRef.current = client;
+    client.activate();
+
+    return () => {
+      setWsConnected(false);
+      void client.deactivate();
+      stompClientRef.current = null;
+    };
+  }, [user]);
+
+
+  useEffect(() => {
+    const client = stompClientRef.current;
+
+    subscriptionRef.current?.unsubscribe();
+    subscriptionRef.current = null;
+
+    if (!client?.connected || !activeConversation) {
+      return;
+    }
+
+    subscriptionRef.current = client.subscribe(
+      `/topic/conversation/${activeConversation.id}`,
+      (message) => {
+        const incomingMessage = JSON.parse(message.body) as Message;
+
+        setMessages((current) => {
+          const alreadyExists = current.some(
+            (existing) => existing.id === incomingMessage.id
+          );
+
+          if (alreadyExists) {
+            return current;
+          }
+
+          return [...current, incomingMessage];
+        });
+
+      }
+    );
+
+    return () => {
+      subscriptionRef.current?.unsubscribe();
+      subscriptionRef.current = null;
+    };
+  }, [activeConversation?.id, wsConnected]);
 
   useEffect(() => {
     const boot = async () => {
@@ -121,13 +196,21 @@ function App() {
   const sendMessage = async (content: string) => {
     if (!user || !activeConversation) return;
 
-    try {
-      const newMessage = await api.sendMessage(activeConversation.id, user.id, content);
-      setMessages((current) => [...current, newMessage]);
-      await refreshConversations();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send message.');
+    const client = stompClientRef.current;
+
+    if (!client?.connected) {
+      setError('WebSocket is not connected.');
+      return;
     }
+
+    client.publish({
+      destination: '/app/chat.send',
+      body: JSON.stringify({
+        conversationId: activeConversation.id,
+        senderId: user.id,
+        content,
+      }),
+    });
   };
 
   const startChatWithUser = async (otherUser: User) => {
