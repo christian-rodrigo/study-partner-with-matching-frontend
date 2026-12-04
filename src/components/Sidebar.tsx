@@ -1,4 +1,4 @@
-import { BookOpen, LogOut, MapPinned, MessageSquare, Search, UserRound } from 'lucide-react';
+import {LogOut, MapPinned, MessageSquare, Search, UserRound } from 'lucide-react';
 import type { View } from '../App';
 import type { User } from '../lib/types';
 
@@ -7,14 +7,13 @@ interface SidebarProps {
   onChangeView: (view: View) => void;
   user: User | null;
   onLogout: () => void;
-}
+};
 
 const items: { key: View; label: string; icon: typeof Search }[] = [
   { key: 'discover', label: 'Discover', icon: Search },
   { key: 'chat', label: 'Chats', icon: MessageSquare },
   { key: 'places', label: 'Learning Places', icon: MapPinned },
-  { key: 'profile', label: 'Profile', icon: UserRound },
-  { key: 'tutor', label: 'Tutor Courses', icon: BookOpen },
+  { key: 'profile', label: 'Profile', icon: UserRound }
 ];
 
 export function Sidebar({ currentView, onChangeView, user, onLogout }: SidebarProps) {
