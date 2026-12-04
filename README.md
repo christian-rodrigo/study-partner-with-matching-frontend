@@ -1,37 +1,75 @@
 # Study Partner Frontend
 
-A React + Vite frontend connected to your Spring Boot backend.
+A React + TypeScript + Vite frontend connected to a Spring Boot backend.
 
-## Included pages
+## Features
 
-- Login / Register
-- Discover users
-- Open conversations and send messages
+- Login and registration
+- Discover learning partners
+- Real-time chat using WebSocket and STOMP
+- Automatic conversation list updates
 - Browse learning places
-- View own profile
-- Manage tutor courses
+- User profile
+- Support for different matching strategies
 
-## Start
+## Local development
 
 ```bash
 npm install
 npm run dev
 ```
 
-The Vite dev server runs on `http://localhost:5173` and proxies `/api` requests to `http://localhost:8080`.
+The Vite development server runs on `http://localhost:5173`.
 
-## Backend requirements
+Start the Spring Boot backend on port `8080`.
 
-Start your Spring Boot backend on port `8080`.
+## Running with Docker
 
-Because your backend security config protects almost all endpoints, the frontend logs in first and sends the JWT token as:
+### Prerequisites
 
-```http
-Authorization: Bearer <token>
+- Docker
+- Running backend and PostgreSQL containers
+
+### Build the frontend image
+
+```bash
+docker build -f dockerfile -t lernpartner-frontend .
 ```
 
-## Notes about your current backend
+### Create and start the container
 
-1. There is no public `GET /api/courses` endpoint, so the tutor page only submits new course names.
-2. There is no profile update endpoint yet, so the profile page is read-only.
-3. Using the Vite proxy avoids browser CORS issues during development.
+```bash
+docker run -d --name lernpartner-frontend -p 5173:80 lernpartner-frontend
+```
+
+### Access the application
+
+http://127.0.0.1:5173
+
+### Stop the container
+
+```bash
+docker stop lernpartner-frontend
+```
+
+### Restart the container
+
+```bash
+docker start lernpartner-frontend
+```
+
+### Rebuild after code changes
+
+```bash
+docker rm -f lernpartner-frontend
+docker build -f dockerfile -t lernpartner-frontend .
+docker run -d --name lernpartner-frontend -p 5173:80 lernpartner-frontend
+```
+
+## Backend communication
+
+- REST API: `http://127.0.0.1:8080`
+- WebSocket endpoint: `ws://127.0.0.1:8080/ws`
+- Authentication: JWT
+
+REST is used for loading and managing application data. WebSocket is used for real-time messaging and conversation list notifications.
