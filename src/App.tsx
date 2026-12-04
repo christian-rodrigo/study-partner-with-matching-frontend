@@ -30,7 +30,7 @@ function App() {
     if (!user) return;
 
     const client = new Client({
-      brokerURL: 'ws://localhost:8080/ws',
+      brokerURL: 'ws://127.0.0.1:8080/ws',
       reconnectDelay: 5000,
 
       onConnect: () => {
@@ -315,5 +315,7 @@ function App() {
     </div>
   );
 }
+
+
 
 export default App;
